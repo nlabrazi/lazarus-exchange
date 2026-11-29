@@ -1,4 +1,4 @@
-<a name="readme-top"></a>
+<a id="readme-top"></a>
 
 <!-- PROJECT SHIELDS -->
 [![Contributors][contributors-shield]][contributors-url]
@@ -8,8 +8,6 @@
 [![MIT License][license-shield]][license-url]
 [![LinkedIn][linkedin-shield]][linkedin-url]
 
-
-
 <!-- TABLE OF CONTENTS -->
 <details>
   <summary>Table of Contents</summary>
@@ -17,223 +15,235 @@
     <li>
       <a href="#about-the-project">About The Project</a>
       <ul>
-        <li><a href="#️-description">Description</a></li>
-        <li><a href="#-planned-features">Planned Features</a></li>
-        <li><a href="#️-built-with">Built With</a></li>
+        <li><a href="#description">Description</a></li>
+        <li><a href="#how-fair-exchange-works">How Fair Exchange Works</a></li>
+        <li><a href="#planned-features">Planned Features</a></li>
+        <li><a href="#built-with">Built With</a></li>
       </ul>
     </li>
     <li>
-      <a href="#-getting-started">Getting Started</a>
+      <a href="#getting-started">Getting Started</a>
       <ul>
-        <li><a href="#-installation">Installation</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#usage">Usage</a></li>
+        <li><a href="#docker-deployment">Docker Deployment</a></li>
+        <li><a href="#tests">Tests</a></li>
       </ul>
     </li>
-    <li><a href="#-contributing">Contributing</a>
+    <li>
+      <a href="#contributing">Contributing</a>
       <ul>
-        <li><a href="#-license">License</a></li>
-        <li><a href="#-contact">Contact</a></li>
+        <li><a href="#license">License</a></li>
+        <li><a href="#contact">Contact</a></li>
       </ul>
     </li>
   </ol>
 </details>
 
-
-
 <!-- ABOUT THE PROJECT -->
-# 🧠 About The Project
+<a id="about-the-project"></a>
+# 🔐 About The Project — Lazarus Exchange
 
 <p align="center">
-  <a href="https://nabil-labrazi.fr">
-    <img src="public/assets/images/screenshot.png" alt="Screenshot" width="100%" height="400" />
+  <a href="https://lazarus-exchange.nabster.dev/">
+    <img src="public/assets/images/screenshot.png" alt="Lazarus Exchange Screenshot" width="100%" />
   </a>
 </p>
 
-
-
-<!-- DESCRIPTION -->
+<a id="description"></a>
 ### ℹ️ Description
 
-**Lazarus Exchange** is a lightweight and secure web tool that allows two users to exchange sensitive files fairly and privately.
-It’s designed to prevent scams by enforcing mutual visibility and agreement before any download is allowed.
+**Lazarus Exchange** is a lightweight, fair-exchange web application that lets two parties swap sensitive files privately without trusting each other upfront. Neither participant can download the peer's original file until both have uploaded, inspected a blurred preview, and explicitly validated the trade.
 
-- 🔐 Secure: Files are never exposed until both users have uploaded and validated the exchange
-- 🧑‍🤝‍🧑 Two-party sessions: Each session is identified automatically via invite URL + session-scoped auth token
-- 🧾 Preview first: Each party can inspect the file preview before agreeing
-- ✅ Fair trade enforcement: Only after both validations, the files become downloadable
-- 🧨 Temporary by design: Session state expires automatically and files stay locked until the exchange is completed
-- 🕹️ Retro hacker-style interface: Terminal look & feel for nostalgic user
-
----
-
-## 🚀 Current Scope
-
-- ✅ Automatic status sync between two users via background polling
-- 🔐 Files are locked until **both users upload + validate**
-- 🧾 Preview before final validation
-- 🎮 Retro terminal-style UI
-- 🧨 Automatic session expiry and in-memory cleanup
-- 🧹 Expired session file cleanup in background
-
-## 🧭 Planned Features
-
-- 🧩 Option to add optional password protection per session (future)
+- 🔐 **Fair-exchange state machine**: Enforces mutual upload and dual validation with an anti-scam grace period before unlocking original file downloads.
+- 🧾 **Blurred peer previews & SHA-256 checksums**: Generates partial/blurred previews (using `sharp` for images and `pdf-parse` for PDFs) alongside SHA-256 digests so each party can verify the payload before committing.
+- 🔑 **Session-scoped auth & expiring invites**: Issues signed session tokens (`Authorization: Bearer`) with one-time/expiring invite links (`/join/<inviteCode>`) and epoch revocation on session reset.
+- 📡 **Real-time synchronization**: Streams instant state changes over Server-Sent Events (`GET /exchange/events`) with background status sync, drag-and-drop upload, upload progress, and a retro terminal-inspired UI.
+- 🛡️ **Abuse protection & file policy**: Enforces strict MIME/extension allowlists (`.jpg`, `.jpeg`, `.png`, `.webp`, `.pdf`, `.txt`), configurable size caps, and per-IP/per-route rate limits and daily byte quotas.
+- 💾 **Pluggable storage drivers**: Uses local disk storage (`LocalStorageDriver`) out of the box and supports private **Supabase Storage** buckets (`SupabaseStorageDriver`) with signed preview URLs.
+- 📊 **Privacy-conscious telemetry**: Includes a static Umami tracker scoped to `lazarus-exchange.nabster.dev` with `data-do-not-track="true"` enabled.
+- 🚀 **CI/CD & quality**: `@nlabrazi/config-biome` checks, Jest unit tests (75% line coverage threshold), Playwright multi-user E2E tests (`@nlabrazi/config-playwright`), Jenkins CI (`nabster-ci`) publishing `lazarus-exchange-api` and `lazarus-exchange-ui` images to GHCR, and Renovate (`base` + `automerge`).
 
 ---
 
+<a id="how-fair-exchange-works"></a>
+### 🔄 How Fair Exchange Works
 
+1. **Create a session**: User A opens Lazarus Exchange, receives a signed session token (`POST /exchange/auth/new`), and generates an invite link (`POST /exchange/invite`).
+2. **Join the channel**: User B opens the `/join/<inviteCode>` link (`POST /exchange/invite/accept/:inviteCode`) to bind into the two-party session.
+3. **Upload payloads**: Each participant uploads a validated file (`POST /exchange/upload`). The backend stores it privately, computes its SHA-256 checksum, and generates a blurred preview.
+4. **Inspect peer preview**: Both users inspect the blurred peer preview (`GET /exchange/preview` / `GET /exchange/files/:fileId/preview-url`) while live status updates stream via SSE (`GET /exchange/events`).
+5. **Mutual validation & unlock**: Both users click **Validate** (`POST /exchange/validate`). Only after both validations succeed (and the grace window is satisfied) does `GET /exchange/download` unlock the original peer file.
+6. **Automatic expiry & cleanup**: Sessions expire automatically and expired temporary files are purged in the background.
 
+---
+
+<a id="planned-features"></a>
+## 🚀 Planned Features
+
+- 🧩 Optional passphrase protection per exchange session
+- 🔍 Expanded file preview renderers while maintaining strict upload sandboxing
+
+---
+
+<a id="built-with"></a>
 ### 🏗️ Built With
 
-* [![NestJS][NestJs.io]][NestJs-url]
-* [![JavaScript][Javascript.js]][Javascript-url]
-* [![NodeJs][NodeJs.js]][NodeJs-url]
+* [![NestJS][NestJS.io]][NestJS-url]
+* [![TypeScript][TypeScript.io]][TypeScript-url]
+* [![Node.js][NodeJS.io]][NodeJS-url]
+* [![JavaScript][JavaScript.io]][JavaScript-url]
+* [![Nginx][Nginx.io]][Nginx-url]
+* [![Docker][Docker.io]][Docker-url]
+* [![Jest][Jest.io]][Jest-url]
+* [![Playwright][Playwright.io]][Playwright-url]
+* [![Biome][Biome.io]][Biome-url]
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-
-
 <!-- GETTING STARTED -->
+<a id="getting-started"></a>
 # ✅ Getting Started
 
-This project runs on NestJs with Vanilla Javascript jobs for sharing links safety.
-Below are installation instructions for a NestJs-based project.
+<a id="prerequisites"></a>
+### 📋 Prerequisites
 
+- **Node.js 22+** and **npm**
+- Optional: **Docker & Docker Compose** for containerized deployment
+- Optional: **Supabase** project credentials if using `SupabaseStorageDriver` instead of local disk storage
+
+<a id="installation"></a>
 ### 💻 Installation
 
 ```bash
-# 1. Clone the repo
+# Clone the repository
 git clone https://github.com/nlabrazi/lazarus-exchange.git
 cd lazarus-exchange
 
-# 2. Install API dependencies
-cd api
-npm install
+# Install root tooling (Biome, Playwright, concurrently, serve)
+npm ci
 
-# 3. Start the backend in watch mode
-npm run start:dev
-
-# In another terminal
-# 1. Launch the UI in SPA mode (supports /join/<token> links)
-npx serve -s ui -l 5173
-
-# 2. Visit the app at:
-http://localhost:5173?api=http://localhost:3000/exchange
+# Install NestJS API dependencies
+cd api && npm ci && cd ..
 ```
 
-Why the `?api=...` query parameter in local dev:
+<a id="configuration"></a>
+### 🧩 Configuration
 
-- the static UI runs on `5173`
-- the Nest API runs on `3000`
-- the override is intentionally limited to same-origin or loopback targets in the UI code
-
-### 🐳 Docker / VPS deployment
-
-This repository now includes:
-
-- `docker-compose.yml` as the single Docker Compose file
-- `ui/Dockerfile` for the static SPA
-- `api/Dockerfile` for the NestJS API
-
-The intended production topology is:
-
-- one public domain for the UI
-- the API exposed on the same domain under `/exchange*`
-- the stack attached to the same external Docker network as the central Caddy reverse proxy
+Copy the API environment template and adjust values for your environment:
 
 ```bash
-# 1. Prepare the API environment file
+cp api/.env.example api/.env
+```
+
+Key environment variables in `api/.env`:
+
+| Variable | Description |
+| :--- | :--- |
+| `HOST` / `PORT` | API bind address and port (default `0.0.0.0:3000`) |
+| `CORS_ORIGINS` | Comma-separated list of allowed frontend origins |
+| `TRUST_PROXY` | Set to `true` behind Caddy / Nginx so rate limiting uses the real client IP |
+| `JWT_SECRET` | Signing secret for session tokens (`JWT_TTL_SECONDS`, `INVITE_TTL_SECONDS`) |
+| `STORAGE_DRIVER` | `local` (default when Supabase vars are empty) or Supabase via `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` |
+| `MAX_FILE_MB`, `MAX_UPLOADS_PER_DAY`, `MAX_MB_PER_DAY` | Upload size and daily quota limits |
+| `RL_*` | Per-IP route rate limits (`auth_new`, `upload`, `invite_accept`) |
+
+<a id="usage"></a>
+### ▶️ Usage
+
+```bash
+# Start both the NestJS API (port 3000) and static terminal UI (port 5173)
+npm run dev
+
+# Or run them individually
+npm run dev:api
+npm run dev:ui
+
+# Build the NestJS API for production
+npm run build
+```
+
+Open `http://localhost:5173?api=http://localhost:3000/exchange` in your browser during local development. The `?api=` override is intentionally restricted to same-origin or loopback targets. The API also exposes `GET /health` for health checks.
+
+<a id="docker-deployment"></a>
+### 🐳 Docker Deployment
+
+The repository ships a unified `docker-compose.yml` pairing `api/Dockerfile` (`lazarus-exchange-api`) and `ui/Dockerfile` (`lazarus-exchange-ui`, unprivileged Nginx proxying `/exchange/` and `/health` to the API).
+
+```bash
+# Prepare API environment variables
 cp api/.env.example api/.env
 
-# 2. Local start
+# Local start (UI on http://127.0.0.1:3000, API proxied under /exchange)
 docker compose up -d --build
-```
 
-Local URLs:
-
-- UI: `http://localhost:3000`
-- API: proxied by the UI on `http://localhost:3000/exchange`
-
-For VPS behind the central Caddy reverse proxy:
-
-```bash
-# 1. Create the shared Docker network once (if it does not already exist)
-docker network create web
-
-# 2. Start the same compose file on the shared network
+# VPS deployment behind an external Caddy reverse proxy network
+docker network create web  # once, if not already created
 DOCKER_NETWORK_NAME=web DOCKER_NETWORK_EXTERNAL=true docker compose up -d --build
 ```
 
-Recommended Caddy snippet:
+Example Caddy reverse-proxy configuration:
 
 ```caddy
-lazarus.nabster.dev {
+lazarus-exchange.nabster.dev {
     reverse_proxy /exchange* lazarus-api:3000
     reverse_proxy /health lazarus-api:3000
     reverse_proxy lazarus-ui:8080
 }
 ```
 
-Important deployment note:
-
-- the current UI expects the production API on the same host under `/exchange`
-- if you want a dedicated API subdomain later, you should first make the UI API base configurable and open CORS accordingly
-
-Useful commands:
+<a id="tests"></a>
+### 🧪 Tests
 
 ```bash
-docker compose ps
-docker compose logs -f lazarus-ui
-docker compose logs -f lazarus-api
-docker compose up -d --build
-DOCKER_NETWORK_NAME=web DOCKER_NETWORK_EXTERNAL=true docker compose up -d --build
+# Lint and format check (Biome)
+npm run check
+
+# Run API unit tests (Jest)
+npm test
+
+# Run API tests with coverage (75% line coverage threshold)
+npm --prefix api run test:cov
+
+# Build the API and run multi-user Playwright E2E scenarios
+npm run build && npm run test:e2e
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-
-
 <!-- CONTRIBUTING -->
+<a id="contributing"></a>
 # 🙌 Contributing
 
-We welcome all contributions! 🛠️ Whether it's fixing a typo, improving documentation, or suggesting a new feature — **every little bit helps**.
+Contributions are welcome! Whether it is hardening exchange edge cases, improving tests, or refining the terminal UI, every contribution helps.
 
 To contribute:
-1. 🍴 Fork the repo
+1. 🍴 Fork the repository
 2. 🔧 Create a feature branch (`git checkout -b feat/my-feature`)
 3. 💬 Commit your changes (`git commit -m "feat: add my feature"`)
-4. 🚀 Push to your fork (`git push origin feat/my-feature`)
-5. 📨 Open a pull request
-
-Thanks a lot for your support! 💙
+4. 🚀 Push your branch (`git push origin feat/my-feature`)
+5. 📨 Open a Pull Request
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
 
 <!-- LICENSE -->
+<a id="license"></a>
 ### 📄 License
 
-This project is licensed under the **MIT License** 📜.
-You're free to use, modify, and distribute it — just remember to give credit 🤝.
-
-See the full license in [`LICENSE.txt`](https://en.wikipedia.org/wiki/MIT_License) for details.
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for full details.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
 
 <!-- CONTACT -->
+<a id="contact"></a>
 ### 📬 Contact
 
-- 👤 [Linkedin][linkedin-url]
-- 🐦 [@Nabil](https://twitter.com/Nabil71405502)
-- 📧 na.labrazi@gmail.com
-- 🔗 [Portfolio](https://nabil-labrazi.fr)
-- 📁 [Project Repository](https://github.com/nlabrazi/lazarus-exchange)
+- 💼 [LinkedIn][linkedin-url]
+- 🌐 [Portfolio](https://www.nabster.dev/)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
 
 <!-- MARKDOWN LINKS & IMAGES -->
 [contributors-shield]: https://img.shields.io/github/contributors/nlabrazi/lazarus-exchange.svg?style=for-the-badge
@@ -244,52 +254,25 @@ See the full license in [`LICENSE.txt`](https://en.wikipedia.org/wiki/MIT_Licens
 [stars-url]: https://github.com/nlabrazi/lazarus-exchange/stargazers
 [issues-shield]: https://img.shields.io/github/issues/nlabrazi/lazarus-exchange.svg?style=for-the-badge
 [issues-url]: https://github.com/nlabrazi/lazarus-exchange/issues
-[license-shield]: https://img.shields.io/github/license/nlabrazi/lazarus-exchange.svg?style=for-the-badge
-[license-url]: https://github.com/nlabrazi/lazarus-exchange/blob/master/LICENSE.txt
+[license-shield]: https://img.shields.io/badge/license-MIT-green?style=for-the-badge
+[license-url]: LICENSE
 [linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=for-the-badge&logo=linkedin&colorB=555
-[linkedin-url]: https://linkedin.com/in/nabil-labrazi
-[product-screenshot]: app/assets/images/screenshot.png
-[Next.js]: https://img.shields.io/badge/next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white
-[Next-url]: https://nextjs.org/
-[Rails.js]: https://img.shields.io/badge/rails-%23CC0000.svg?style=for-the-badge&logo=ruby-on-rails&logoColor=white
-[Rails-url]: https://rubyonrails.org/
-[React.js]: https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
-[React-url]: https://reactjs.org/
-[Ruby.js]: https://img.shields.io/badge/ruby-%23CC342D.svg?style=for-the-badge&logo=ruby&logoColor=white
-[Ruby-url]: https://www.ruby-lang.org/en/
-[Vue.js]: https://img.shields.io/badge/Vue.js-35495E?style=for-the-badge&logo=vuedotjs&logoColor=4FC08D
-[Vue-url]: https://vuejs.org/
-[Angular.io]: https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white
-[Angular-url]: https://angular.io/
-[Svelte.dev]: https://img.shields.io/badge/Svelte-4A4A55?style=for-the-badge&logo=svelte&logoColor=FF3E00
-[Svelte-url]: https://svelte.dev/
-[Laravel.com]: https://img.shields.io/badge/Laravel-FF2D20?style=for-the-badge&logo=laravel&logoColor=white
-[Laravel-url]: https://laravel.com
-[Bootstrap.com]: https://img.shields.io/badge/Bootstrap-563D7C?style=for-the-badge&logo=bootstrap&logoColor=white
-[Bootstrap-url]: https://getbootstrap.com
-[JQuery.com]: https://img.shields.io/badge/jQuery-0769AD?style=for-the-badge&logo=jquery&logoColor=white
-[JQuery-url]: https://jquery.com
-[Javascript.js]: https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E
-[Javascript-url]: https://developer.mozilla.org/en-US/docs/Web/JavaScript
-[NodeJs.js]: https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white
-[NodeJs-url]: https://nodejs.org/en/
-[TypeScript.js]: https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white
+[linkedin-url]: https://www.linkedin.com/in/nabil-labrazi/
+[NestJS.io]: https://img.shields.io/badge/NestJS_11-E0234E?style=for-the-badge&logo=nestjs&logoColor=white
+[NestJS-url]: https://nestjs.com/
+[TypeScript.io]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
 [TypeScript-url]: https://www.typescriptlang.org/
-[RxJS.js]: https://img.shields.io/badge/rxjs-%23B7178C.svg?style=for-the-badge&logo=reactivex&logoColor=white
-[RxJS-url]: https://rxjs.dev/
-[NestJs.io]: https://img.shields.io/badge/nestjs-E0234E?style=for-the-badge&logo=nestjs&logoColor=white
-[NestJs-url]: https://nestjs.com/
-[Prisma.io]: https://img.shields.io/badge/Prisma-3982CE?style=for-the-badge&logo=Prisma&logoColor=white
-[Prisma-url]: https://www.prisma.io/
-[Python.io]: https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54
-[Python-url]: https://www.python.org/
-[Railway.io]: https://img.shields.io/badge/Railway-000000?style=for-the-badge&logo=railway&logoColor=white
-[Railway-url]: https://railway.app/
-[Docker.io]: https://img.shields.io/badge/docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
+[NodeJS.io]: https://img.shields.io/badge/Node.js_22-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white
+[NodeJS-url]: https://nodejs.org/
+[JavaScript.io]: https://img.shields.io/badge/JavaScript-323330?style=for-the-badge&logo=javascript&logoColor=F7DF1E
+[JavaScript-url]: https://developer.mozilla.org/en-US/docs/Web/JavaScript
+[Nginx.io]: https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white
+[Nginx-url]: https://nginx.org/
+[Docker.io]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
 [Docker-url]: https://www.docker.com/
-[PostgreSQL.js]: https://img.shields.io/badge/postgresql-316192?style=for-the-badge&logo=postgresql&logoColor=white
-[PostgreSQL-url]: https://www.postgresql.org/
-[TailwindCSS.js]: https://img.shields.io/badge/tailwindcss-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white
-[TailwindCSS-url]: https://tailwindcss.com/
-[Stimulus.js]: https://img.shields.io/badge/stimulus-0a0a0a?style=for-the-badge&logo=stimulus&logoColor=white
-[Stimulus-url]: https://stimulus.hotwired.dev/
+[Jest.io]: https://img.shields.io/badge/Jest-C21325?style=for-the-badge&logo=jest&logoColor=white
+[Jest-url]: https://jestjs.io/
+[Playwright.io]: https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white
+[Playwright-url]: https://playwright.dev/
+[Biome.io]: https://img.shields.io/badge/Biome-60A5FA?style=for-the-badge&logo=biome&logoColor=white
+[Biome-url]: https://biomejs.dev/

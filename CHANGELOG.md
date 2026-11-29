@@ -1,20 +1,169 @@
-## [Unreleased] - 2026-03-01
+# Changelog
 
-### ✨ Feat
-- separate UI (Netlify) and API (Railway) + CORS + local dev setup
+All notable changes to this project will be documented in this file.
 
-### 🔖 Others
-- feat(api): add health route to make sure supabase isn't pause
-- feat(api-ui): files are now blur in preview + rework css
-- feat(ui): add new toast for button actions
-- fix(security): dedicate jwt + rate limit per IP/route + quota
-- feat(ui) rework ui/ux
-- feat(api): jwt tokens rework & auth
-- feat(errors): add friendly errors for front
-- chore(scripts): refacto script.js & split into multiples files
-- fix(netlify): proxy /exchange to railway
-- fix(api): remove serveStatic /ui for railway
-- chore(secu): add health & setup for railway
-- chore(db): setup & config supabase
-- feat(ui): add responsive + fix some bugs on sharing files
-- feat(chore): initial project commit with backend and quick UI
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [v1.8.3] - 2026-11-26
+
+### Changed
+
+- Scope static tracker to production domain and enable Do Not Track
+
+## [v1.8.1] - 2026-11-23
+
+### Changed
+
+- Build and publish lazarus-exchange-api and lazarus-exchange-ui to GHCR
+
+## [v1.8.0] - 2026-11-19
+
+### Added
+
+- Add file policy validation and improve session token handling
+
+### Changed
+
+- Add coverage threshold configuration
+- Add comprehensive tests for api rate limit service
+
+## [v1.7.5] - 2026-11-15
+
+### Changed
+
+- Update devDependencies concurrently and serve
+- Remove renovate PR notification stage
+- Configure npm registry and update CI pipeline
+
+## [v1.7.4] - 2026-11-13
+
+### Changed
+
+- Add renovate configuration file
+
+## [v1.7.3] - 2026-09-23
+
+### Changed
+
+- Update test suite for terminal UI and add missing scenarios
+
+## [v1.7.2] - 2026-09-20
+
+### Changed
+
+- Restructure html layout and improve css styling
+
+## [v1.7.1] - 2026-09-19
+
+### Changed
+
+- Add Jenkinsfile for CI pipeline
+
+## [v1.7.0] - 2026-09-12
+
+### Added
+
+- Modernize UX with drag & drop, upload progress, stepper & sha256 view
+- Add real-time event stream for instant state synchronization
+- Implement storage driver abstraction with local disk provider
+- Implement fair-exchange state machine, anti-scam grace period & sha256 checksums
+
+### Changed
+
+- Setup playwright with multi-user exchange scenarios
+
+### Fixed
+
+- Handle revoked epochs and improve error responses
+
+## [v1.6.0] - 2026-05-02
+
+### Added
+
+- Implement ESLint rules and adjust file policies for better code quality
+
+### Changed
+
+- Refactored API logger to use a more structured approach for logging
+
+## [v1.5.0] - 2026-04-20
+
+### Added
+
+- Add tests for ExchangeController and add helper functions to mock response objects in Jest
+
+## [v1.4.0] - 2026-04-19
+
+### Added
+
+- Add decodeUtf8Text utility function and use it in exchange-file-policy.service.ts and exchange-preview.service.ts
+
+## [v1.3.0] - 2026-04-19
+
+### Added
+
+- Implement two-party sessions with automatic URL identification and session-scoped auth token
+
+## [v1.2.0] - 2026-04-19
+
+### Added
+
+- Update dependencies in api/package-lock.json and package.json
+
+## [v1.1.1] - 2026-04-19
+
+### Changed
+
+- Refactor health service to use supabase storage check
+
+## [v1.1.0] - 2026-04-19
+
+### Added
+
+- Implement local dev query parameter for UI and API
+
+## [v1.0.2] - 2026-04-18
+
+### Changed
+
+- Refactoring Docker configurations and UI routing
+
+## [v1.0.1] - 2026-04-17
+
+### Changed
+
+- Update healthcheck command in docker-compose.yml
+
+## [v1.0.0] - 2026-04-17
+
+### Added
+
+- Add health route to make sure supabase isn't pause
+- Files are now blur in preview + rework css
+- Add new toast for button actions
+- Jwt tokens rework & auth
+- Add friendly errors for front
+- Separate UI (Netlify) and API (Railway) + CORS + local dev setup
+- Add responsive + fix some bugs on sharing files
+
+### Changed
+
+- Refacto script.js & split into multiples files
+- Add health & setup for railway
+- Setup & config supabase
+- Feat(ui) rework ui/ux
+
+### Fixed
+
+- Dedicate jwt + rate limit per IP/route + quota
+- Proxy /exchange to railway
+- Remove serveStatic /ui for railway
+
+## [v0.1.0] - 2025-07-07
+
+### Added
+
+- Initial project commit with backend and quick UI
