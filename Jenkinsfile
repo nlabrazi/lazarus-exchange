@@ -18,7 +18,7 @@ pipeline {
         stage('Node CI') {
             agent {
                 docker {
-                    image 'node:22'
+                    image 'node:26'
                     reuseNode true
                 }
             }
