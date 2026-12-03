@@ -206,7 +206,7 @@ export class ExchangePreviewService {
     source: Buffer,
     sourceKind: 'image' | 'document',
   ): Promise<GeneratedPreview> {
-    const sourceSharp = sharp(source, { failOnError: true })
+    const sourceSharp = sharp(source, { failOn: 'error' })
     const sourceMeta = await sourceSharp.metadata()
 
     if (!sourceMeta.width || !sourceMeta.height) {
