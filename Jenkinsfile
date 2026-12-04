@@ -1,5 +1,7 @@
 @Library('nabster-ci') _
 
+def builtDockerShaTags = []
+
 pipeline {
     agent any
 
@@ -12,6 +14,7 @@ pipeline {
         stage('Notify start') {
             steps {
                 notifyTelegram('started')
+                sh 'rm -rf .security-reports'
             }
         }
 
@@ -53,25 +56,55 @@ pipeline {
 
         stage('Docker build & push') {
             steps {
-                dockerBuildAndPush(
-                    imageName: 'lazarus-exchange-api',
-                    repoName: 'lazarus-exchange',
-                    context: '.',
-                    dockerfile: 'api/Dockerfile',
-                    useGithubPackages: false
-                )
-                dockerBuildAndPush(
-                    imageName: 'lazarus-exchange-ui',
-                    repoName: 'lazarus-exchange',
-                    context: '.',
-                    dockerfile: 'ui/Dockerfile',
-                    useGithubPackages: false
-                )
+                script {
+                    def apiImage = dockerBuildAndPush(
+                        imageName: 'lazarus-exchange-api',
+                        repoName: 'lazarus-exchange',
+                        context: '.',
+                        dockerfile: 'api/Dockerfile',
+                        useGithubPackages: false,
+                        cleanupLocalShaTag: false
+                    )
+                    if (apiImage?.shaTag) {
+                        builtDockerShaTags.add(apiImage.shaTag.toString().trim())
+                    }
+                    def uiImage = dockerBuildAndPush(
+                        imageName: 'lazarus-exchange-ui',
+                        repoName: 'lazarus-exchange',
+                        context: '.',
+                        dockerfile: 'ui/Dockerfile',
+                        useGithubPackages: false,
+                        cleanupLocalShaTag: false
+                    )
+                    if (uiImage?.shaTag) {
+                        builtDockerShaTags.add(uiImage.shaTag.toString().trim())
+                    }
+                }
+            }
+        }
+
+        stage('Security scan') {
+            steps {
+                script {
+                    securityScan(
+                        trivyImages: builtDockerShaTags
+                    )
+                }
             }
         }
     }
 
     post {
+        always {
+            script {
+                for (def tag in builtDockerShaTags) {
+                    withEnv(["NABSTER_DOCKER_CLEANUP_TAG=${tag}"]) {
+                        sh 'docker rmi "${NABSTER_DOCKER_CLEANUP_TAG}" >/dev/null 2>&1 || true'
+                    }
+                }
+            }
+        }
+
         success {
             notifyTelegram('success')
         }
