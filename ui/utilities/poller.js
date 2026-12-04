@@ -23,24 +23,10 @@ export function createStatusPoller({
     return pollDelayMs
   }
 
-  function statusSignature(status) {
-    const me = status?.me
-    if (!me) return ''
-
-    const peer = status.peer || {}
-    return `${status.state || ''}|${Number(Boolean(me.uploaded))}|${Number(
-      Boolean(me.validated),
-    )}|${Number(Boolean(me.downloaded))}|${Number(Boolean(me.previewReady))}|${
-      me.sha256 || ''
-    }|${Number(Boolean(peer.uploaded))}|${Number(Boolean(peer.validated))}|${Number(
-      Boolean(peer.downloaded),
-    )}|${Number(Boolean(peer.previewReady))}|${peer.sha256 || ''}`
-  }
-
   function handleStatusPayload(status) {
     if (!status?.me) return
 
-    const newSignature = statusSignature(status)
+    const newSignature = JSON.stringify(status)
     const changed = newSignature !== lastStatusSignature
     lastStatusSignature = newSignature
 
@@ -75,7 +61,6 @@ export function createStatusPoller({
       })
 
       eventSource.addEventListener('reset', () => {
-        resetState()
         if (typeof onReset === 'function') {
           onReset()
         }
@@ -127,8 +112,8 @@ export function createStatusPoller({
     pollTimer = setTimeout(pollStatus, nextDelay)
   }
 
-  async function pollStatus() {
-    if (!isLeader) {
+  async function pollStatus(force = false) {
+    if (!force && !isLeader && eventSource?.readyState === EventSource.OPEN) {
       schedule(config.nonLeaderDelayMs)
       return
     }
@@ -140,6 +125,7 @@ export function createStatusPoller({
     }
 
     try {
+      const signatureBeforeRequest = lastStatusSignature
       const res = await apiClient.status(authToken, { cache: 'no-store' })
 
       if (!res.ok) {
@@ -161,7 +147,7 @@ export function createStatusPoller({
         return
       }
 
-      handleStatusPayload(status)
+      if (lastStatusSignature === signatureBeforeRequest) handleStatusPayload(status)
       schedule(currentBaseDelay())
     } catch {
       const backoff = Math.min(config.maxDelayMs, currentBaseDelay() * 2)
@@ -200,16 +186,10 @@ export function createStatusPoller({
     schedule(delayMs)
   }
 
-  function resetState() {
-    lastStatusSignature = ''
-    setPollDelay(config.minDelayMs)
-    connectEventSource()
-  }
-
   return {
     start,
     stop,
     scheduleSoon,
-    resetState,
+    refresh: () => pollStatus(true),
   }
 }

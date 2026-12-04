@@ -63,6 +63,16 @@ export function friendlyErrorFromApi({ status, text, json, context }) {
   }
 
   if (status === 409) {
+    if (context === 'Validation')
+      return {
+        user: 'A file changed. Review the current files before accepting.',
+        dev: { status, raw },
+      }
+    if (context === 'Upload')
+      return {
+        user: 'The exchange has been accepted. Start a new exchange to send another file.',
+        dev: { status, raw },
+      }
     return {
       user: 'This invite cannot be used because the session already has a peer.',
       dev: { status, raw },

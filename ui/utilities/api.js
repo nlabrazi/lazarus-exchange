@@ -71,8 +71,9 @@ export function createApiClient(baseUrl) {
     previewUrl(token, fileId) {
       return fetch(`${endpoint('files')}/${segment(fileId)}/preview-url`, withAuth(token))
     },
-    validate(token) {
-      return fetch(endpoint('validate'), withAuth(token, { method: 'POST' }))
+    validate(token, myFileId, peerFileId) {
+      const files = new URLSearchParams({ myFileId, peerFileId })
+      return fetch(`${endpoint('validate')}?${files}`, withAuth(token, { method: 'POST' }))
     },
     download(token) {
       return fetch(endpoint('download'), withAuth(token))
