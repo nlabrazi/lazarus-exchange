@@ -1,6 +1,6 @@
 .mast {
-  background: #19382e;
-  color: white;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
 }
 .mast-inner,
 .workspace {
@@ -19,11 +19,14 @@
   gap: 0.45rem;
   align-items: baseline;
   font: 650 1.35rem / 1 var(--mono);
-  letter-spacing: -0.075em;
+  letter-spacing: -0.04em;
+  color: var(--signal);
+  text-transform: uppercase;
 }
 .brand b {
-  color: #b7cfc2;
+  color: var(--secondary);
   font-weight: 400;
+  text-transform: none;
 }
 .brand-mark {
   align-self: center;
@@ -33,8 +36,9 @@
   height: 2rem;
   margin-right: 0.25rem;
   border-radius: 0.3rem;
-  background: var(--signal);
-  color: #16392a;
+  background: var(--raised);
+  border: 1px solid var(--control-line);
+  color: var(--signal);
   font:
     bold 1.6rem/1 system-ui,
     sans-serif;
@@ -44,7 +48,8 @@
   align-items: center;
   gap: 0.55rem;
   font-size: 0.85rem;
-  color: #edefe9;
+  color: var(--secondary);
+  font-family: var(--mono);
 }
 .presence::before {
   content: "";
@@ -77,22 +82,31 @@
   color: var(--secondary);
 }
 .steps .done {
-  border-color: #709b82;
+  border-color: var(--control-line);
 }
 .steps [aria-current] {
-  border-color: var(--pine);
-  color: var(--pine);
+  border-color: var(--signal);
+  color: var(--signal);
   font-weight: bold;
 }
 .summary {
   margin-bottom: 1.6rem;
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.6rem);
-  font-weight: 620;
+  font-family: var(--mono);
+  font-size: clamp(1.9rem, 4.5vw, 3.25rem);
+  font-weight: 650;
   line-height: 1.07;
   letter-spacing: -0.055em;
   text-wrap: balance;
+}
+h1::after {
+  content: "";
+  display: inline-block;
+  width: 0.38em;
+  height: 0.14em;
+  margin-inline-start: 0.12em;
+  background: var(--signal);
 }
 .summary p {
   color: var(--secondary);
@@ -105,8 +119,8 @@ h1 {
   align-items: end;
   gap: 1rem;
   padding: 1.1rem 1.25rem;
-  background: #e6efe6;
-  border-inline-start: 0.25rem solid var(--pine);
+  background: var(--raised);
+  border-inline-start: 0.25rem solid var(--signal);
   border-radius: 0.25rem;
 }
 .invite-field {
@@ -125,7 +139,7 @@ h1 {
   margin-block: 1.5rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.65rem;
+  border-radius: 0.35rem;
 }
 .file-panel {
   min-width: 0;
@@ -152,15 +166,18 @@ h2 {
   width: 2.2rem;
   height: 2.2rem;
   font: 1.4rem/1 var(--mono);
-  color: var(--pine);
-  background: var(--mint);
-  border-radius: 50%;
+  color: var(--signal);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.2rem;
 }
 .file-panel + .file-panel .direction {
-  background: #e4ecf1;
-  color: #2a5369;
+  background: #2a251d;
+  border-color: #584733;
+  color: var(--amber);
 }
 .file-name {
+  font-family: var(--mono);
   font-weight: 600;
   font-size: 1.05rem;
 }
@@ -193,15 +210,16 @@ figcaption,
   gap: clamp(1.2rem, 3vw, 2rem);
   border-top: 1px solid var(--line);
   padding: clamp(1.2rem, 3vw, 2rem);
-  background: #edf2eb;
-  border-radius: 0 0 0.65rem 0.65rem;
+  background: var(--raised);
+  border-radius: 0 0 0.35rem 0.35rem;
 }
 #previewImage {
   display: block;
   width: 100%;
   max-height: 15rem;
   object-fit: contain;
-  background: #dce5dd;
+  background: var(--canvas);
+  border: 1px solid var(--line);
   border-radius: 0.3rem;
 }
 figcaption {

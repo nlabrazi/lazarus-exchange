@@ -7,25 +7,25 @@ button,
   padding: 0.55rem 1rem;
   font-size: 0.9rem;
   font-weight: 650;
-  border: 1px solid #94ab9e;
+  border: 1px solid var(--control-line);
   border-radius: 0.35rem;
-  background: white;
-  color: var(--pine);
+  background: var(--surface);
+  color: var(--signal);
   cursor: pointer;
 }
 button:hover,
 .picker:hover label {
-  background: #ecf4ed;
+  background: var(--raised);
 }
 button.primary,
 .picker label.emphasized {
-  color: white;
-  background: var(--pine);
-  border-color: var(--pine);
+  color: var(--on-signal);
+  background: var(--signal);
+  border-color: var(--signal);
 }
 button.primary:hover,
 .picker:hover label.emphasized {
-  background: #0c4734;
+  background: var(--signal-hover);
 }
 button:disabled,
 .picker:has(input:disabled) {
@@ -37,7 +37,7 @@ button:disabled,
   min-width: 0;
   padding: 0.65rem 0.75rem;
   min-height: 2.75rem;
-  border: 1px solid #8da296;
+  border: 1px solid var(--control-line);
   border-radius: 0.35rem;
   background: var(--surface);
   color: var(--ink);
@@ -55,11 +55,12 @@ button:disabled,
   align-items: center;
   gap: 0.65rem;
   padding: 0.8rem;
-  border: 1px dashed #93ac9c;
+  border: 1px dashed var(--control-line);
   border-radius: 0.4rem;
 }
 .picker.over {
-  background: var(--mint);
+  background: var(--raised);
+  border-color: var(--signal);
   border-style: solid;
 }
 .picker input {
@@ -71,7 +72,7 @@ button:disabled,
   cursor: pointer;
 }
 .picker:has(input:focus-visible) {
-  outline: 3px solid #08795c;
+  outline: 3px solid var(--amber);
   outline-offset: 3px;
 }
 .drop-hint {
@@ -92,13 +93,14 @@ button:disabled,
   display: block;
   margin-top: 0.6rem;
   font-size: 0.9rem;
-  color: var(--pine);
+  color: var(--signal);
   overflow-wrap: anywhere;
 }
 .feedback.error {
   color: var(--danger);
 }
 dialog {
+  background: var(--surface);
   width: min(28rem, calc(100% - 2rem));
   padding: 1.5rem;
   border: 1px solid var(--line);
@@ -106,7 +108,7 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop {
-  background: rgba(15, 33, 25, 0.6);
+  background: rgb(3 8 6 / 80%);
 }
 dialog p {
   color: var(--secondary);
@@ -114,11 +116,11 @@ dialog p {
 }
 .danger {
   background: var(--danger);
-  color: white;
+  color: var(--canvas);
   border-color: var(--danger);
 }
 .danger:hover {
-  background: #752523;
+  background: #ffc0ba;
 }
 #retry {
   margin-top: 1rem;

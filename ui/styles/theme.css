@@ -1,18 +1,21 @@
 :root {
-  color-scheme: light;
-  --paper: #f5f7f3;
-  --surface: #fff;
-  --ink: #182b25;
-  --secondary: #485e55;
-  --line: #cbd6cc;
-  --pine: #105941;
-  --mint: #dceddf;
-  --signal: #abf394;
-  --danger: #922f30;
+  color-scheme: dark;
+  --canvas: #090e0d;
+  --surface: #111a17;
+  --raised: #192720;
+  --ink: #e2eee5;
+  --secondary: #a3b6aa;
+  --line: #35493f;
+  --control-line: #648574;
+  --signal: #80edac;
+  --signal-hover: #a5f8c3;
+  --on-signal: #0b2014;
+  --amber: #eac28a;
+  --danger: #ff9a94;
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   font-family: "Inter", system-ui, sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--canvas);
   line-height: 1.5;
 }
 * {
@@ -23,6 +26,10 @@
 }
 body {
   margin: 0;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse at 30% 0%, #14251b88, transparent 46rem),
+    repeating-linear-gradient(0deg, transparent 0 3px, #85edaa07 3px 4px);
 }
 h1,
 h2,
@@ -42,7 +49,7 @@ input {
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
-  outline: 3px solid #08795c;
+  outline: 3px solid var(--amber);
   outline-offset: 3px;
 }
 h1:focus:not(:focus-visible) {
