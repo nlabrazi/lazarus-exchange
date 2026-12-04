@@ -1,0 +1,127 @@
+button,
+.picker label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  border: 1px solid var(--control-line);
+  border-radius: 0.35rem;
+  background: var(--surface);
+  color: var(--signal);
+  cursor: pointer;
+}
+button:hover,
+.picker:hover label {
+  background: var(--raised);
+}
+button.primary,
+.picker label.emphasized {
+  color: var(--on-signal);
+  background: var(--signal);
+  border-color: var(--signal);
+}
+button.primary:hover,
+.picker:hover label.emphasized {
+  background: var(--signal-hover);
+}
+button:disabled,
+.picker:has(input:disabled) {
+  opacity: 0.65;
+  cursor: wait;
+}
+#shareLink {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--control-line);
+  border-radius: 0.35rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: 0.87rem/1.45 var(--mono);
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.picker {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border: 1px dashed var(--control-line);
+  border-radius: 0.4rem;
+}
+.picker.over {
+  background: var(--raised);
+  border-color: var(--signal);
+  border-style: solid;
+}
+.picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.picker:has(input:focus-visible) {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+.drop-hint {
+  color: var(--secondary);
+  font-size: 0.85rem;
+}
+@media (hover: none) {
+  .drop-hint {
+    display: none;
+  }
+}
+.feedback:empty,
+.progress:empty {
+  display: none;
+}
+.feedback,
+.progress {
+  display: block;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--signal);
+  overflow-wrap: anywhere;
+}
+.feedback.error {
+  color: var(--danger);
+}
+dialog {
+  background: var(--surface);
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: rgb(3 8 6 / 80%);
+}
+dialog p {
+  color: var(--secondary);
+  margin-block: 0.75rem 1.25rem;
+}
+.danger {
+  background: var(--danger);
+  color: var(--canvas);
+  border-color: var(--danger);
+}
+.danger:hover {
+  background: #ffc0ba;
+}
+#retry {
+  margin-top: 1rem;
+}

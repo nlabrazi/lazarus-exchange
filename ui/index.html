@@ -1,11 +1,12 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090e0d" />
     <title>Lazarus Exchange</title>
-    <link rel="stylesheet" href="/style.css">
-    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <script
       defer
       src="https://umami.nabster.dev/script.js"
@@ -16,181 +17,157 @@
   </head>
 
   <body>
-    <main id="terminal" class="shell">
-      <div class="window-bar">
-        <div class="window-controls" aria-hidden="true">
-          <span class="dot dot-red"></span>
-          <span class="dot dot-amber"></span>
-          <span class="dot dot-green"></span>
-        </div>
-        <span class="window-title"
-          >root@lazarus: ./exchange --secure --sync</span
+    <header class="mast">
+      <div class="mast-inner">
+        <span class="brand"
+          ><span class="brand-mark" aria-hidden="true">⇄</span> Lazarus
+          <b>Exchange</b></span
         >
+        <span id="presence" class="presence">Connecting</span>
       </div>
-
-      <header class="mast">
-        <button
-          class="btn btn-reset btn-reset-top"
-          type="button"
-          onclick="resetSession()"
-        >
-          ♻️ RESET
-        </button>
-        <h1 class="title">Lazarus Exchange</h1>
-        <p class="tagline">
-          Each user uploads a file, reviews a blurred peer preview, then both
-          validate to unlock download.
-        </p>
-        <div class="meta-compact">
-          <div class="meta-item">
-            <span class="meta-label">🔐 SESSION</span>
-            <span id="sessionIdDisplay" class="meta-value"></span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">🧑 YOU</span>
-            <span id="youDisplay" class="meta-value"></span>
-          </div>
+    </header>
+    <main class="workspace">
+      <ol class="steps" aria-label="Exchange progress" hidden>
+        <li>Invite</li>
+        <li>Files</li>
+        <li>Review</li>
+        <li>Download</li>
+      </ol>
+      <section class="summary" aria-labelledby="statusBox">
+        <div role="status" aria-atomic="true">
+          <h1 id="statusBox" tabindex="-1">Opening your exchange…</h1>
+          <p id="guidance">Connecting to the session.</p>
         </div>
-      </header>
+        <button id="retry" type="button" hidden>Try again</button>
+      </section>
 
-      <div class="grid">
-        <section class="panel panel-control">
-          <div class="panel-title">
-            <h2>Channel</h2>
-            <button
-              class="hint-dot"
-              type="button"
-              aria-label="Channel help"
-              data-hint="Share the link once, upload your file, then load the peer preview when it becomes available."
-            >
-              ?
-            </button>
+      <section
+        id="inviteArea"
+        class="invitation"
+        aria-label="Invite a participant"
+        hidden
+      >
+        <div class="invite-field">
+          <label for="shareLink">Invitation link</label>
+          <input id="shareLink" type="text" readonly spellcheck="false" />
+        </div>
+        <button id="copy" type="button" class="primary">Copy invitation</button>
+      </section>
+      <p class="feedback" id="inviteFeedback" role="status"></p>
+
+      <div id="files" class="files" hidden>
+        <section class="file-panel" aria-labelledby="yourHeading">
+          <div class="panel-heading">
+            <span class="direction" aria-hidden="true">↗</span>
+            <h2 id="yourHeading">Your file</h2>
           </div>
-          <div class="control-grid">
-            <div class="control-block">
-              <label class="field">Share Link</label>
-              <div class="input-row">
-                <input id="shareLink" readonly>
-                <button
-                  class="btn btn-primary btn-copy"
-                  type="button"
-                  onclick="copySessionLink()"
-                >
-                  📋 COPY
-                </button>
-              </div>
-            </div>
-
-            <div class="control-block">
-              <label class="field">Payload</label>
+          <p class="file-name" id="yourName"></p>
+          <p class="file-meta" id="yourMeta"></p>
+          <details id="uploadArea" open>
+            <summary id="changeFile" hidden>Change your file</summary>
+            <p id="replacementHint" class="file-meta" hidden>
+              Replacing your file clears both participants’ acceptance.
+            </p>
+            <div class="picker" id="dropZone">
+              <label for="fileInput" id="pickerLabel">Choose a file</label>
               <input
                 id="fileInput"
                 type="file"
+                aria-describedby="formats"
                 accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,image/jpeg,image/png,image/webp,application/pdf,text/plain"
-              >
-              <div class="actions">
-                <button class="btn btn-upload" type="button" onclick="upload()">
-                  📤 UPLOAD
+              />
+              <span class="drop-hint" aria-hidden="true">or drop it here</span>
+            </div>
+            <p class="file-meta" id="formats">JPG, PNG, WebP, PDF or TXT</p>
+            <div id="selection" class="selection" hidden>
+              <span id="selectedName"></span>
+              <div class="button-row">
+                <button id="upload" type="button" class="primary">
+                  Upload file
                 </button>
-                <button
-                  class="btn btn-preview"
-                  type="button"
-                  onclick="preview()"
-                >
-                  👀 PREVIEW
-                </button>
+                <button id="clearSelection" type="button">Cancel</button>
               </div>
             </div>
-          </div>
+            <output class="progress" id="uploadProgress"></output>
+          </details>
+          <p class="feedback" id="uploadFeedback" role="status"></p>
         </section>
 
-        <section class="panel panel-preview">
-          <div class="panel-title">
-            <h2>Preview</h2>
-            <button
-              class="hint-dot"
-              type="button"
-              aria-label="Preview help"
-              data-hint="Preview is partial and blurred. The original peer file stays locked until both users upload and validate."
-            >
-              ?
-            </button>
+        <section class="file-panel" aria-labelledby="peerHeading">
+          <div class="panel-heading">
+            <span class="direction" aria-hidden="true">↙</span>
+            <h2 id="peerHeading">Their file</h2>
           </div>
-          <section class="preview-pane" aria-live="polite">
-            <img
-              id="previewImage"
-              alt="Secure blurred preview from peer file"
-              hidden
-            >
-            <p id="previewCaption" class="preview-caption">
-              No preview loaded yet.
-            </p>
-          </section>
-          <div class="unlock-box">
-            <div class="panel-title unlock-title">
-              <h2>Unlock</h2>
-              <button
-                class="hint-dot"
-                type="button"
-                aria-label="Unlock help"
-                data-hint="Each user must upload a file and validate before download is allowed."
-              >
-                ?
-              </button>
-            </div>
-            <div class="actions unlock-actions">
-              <button
-                class="btn btn-validate"
-                type="button"
-                onclick="validate()"
-              >
-                ✅ VALIDATE
-              </button>
-              <button
-                class="btn btn-download"
-                type="button"
-                onclick="download()"
-              >
-                ⬇️ DOWNLOAD
-              </button>
-            </div>
-          </div>
+          <p class="file-name" id="peerName"></p>
+          <p class="file-meta" id="peerMeta"></p>
+          <button
+            id="preview"
+            aria-controls="previewFigure"
+            type="button"
+            hidden
+          >
+            Open partial preview
+          </button>
+          <button id="download" type="button" class="primary" hidden>
+            Download their file
+          </button>
+          <p class="feedback" id="peerFeedback" role="status"></p>
         </section>
-
-        <section class="panel panel-status">
-          <div class="panel-title panel-title-status">
-            <h2>Console</h2>
-            <div class="title-tools">
-              <span class="live">SYNC</span>
+        <figure id="previewFigure" hidden aria-labelledby="previewCaption">
+          <img
+            id="previewImage"
+            alt="Partial preview of the other participant’s file"
+          />
+          <figcaption>
+            <h3 id="previewCaption" tabindex="-1"></h3>
+            <div id="consent" hidden>
+              <p id="consentHint">
+                When you both accept, each of you can download the other
+                person’s original file.
+              </p>
               <button
-                class="hint-dot"
+                id="accept"
                 type="button"
-                aria-label="Console help"
-                data-hint="Status is refreshed automatically in the background for you and your peer."
+                class="primary"
+                aria-describedby="consentHint"
               >
-                ?
+                Accept exchange
               </button>
             </div>
-          </div>
-          <pre id="statusBox">Connecting<span class="cursor">█</span></pre>
-        </section>
+          </figcaption>
+        </figure>
       </div>
 
-      <footer class="footer">
-        <span
-          >Temporary exchange session • signed preview URLs • private storage</span
-        >
-        <span class="pulse">READY</span>
-      </footer>
-
-      <output
-        id="toast"
-        class="toast"
-        role="status"
-        aria-live="polite"
-      ></output>
+      <details id="sessionOptions" hidden>
+        <summary>Session options</summary>
+        <div class="options-inner">
+          <dl>
+            <dt>Session ID</dt>
+            <dd id="sessionIdDisplay"></dd>
+            <dt>Your ID</dt>
+            <dd id="youDisplay"></dd>
+          </dl>
+          <button id="reset" type="button">End exchange</button>
+        </div>
+        <p class="feedback" id="sessionFeedback" role="status"></p>
+      </details>
+      <p class="feedback" id="sessionNotice" role="status"></p>
     </main>
-
+    <dialog
+      id="resetDialog"
+      aria-labelledby="resetTitle"
+      aria-describedby="resetHint"
+    >
+      <h2 id="resetTitle">End this exchange?</h2>
+      <p id="resetHint">
+        Both participants will lose access to these files and this invitation.
+        You will start a new exchange.
+      </p>
+      <form method="dialog" class="button-row">
+        <button autofocus value="cancel">Keep exchange</button>
+        <button class="danger" value="end">End exchange</button>
+      </form>
+    </dialog>
     <script type="module" src="/script.js"></script>
   </body>
 </html>

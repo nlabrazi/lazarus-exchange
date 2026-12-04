@@ -48,19 +48,19 @@
 
 <p align="center">
   <a href="https://lazarus-exchange.nabster.dev/">
-    <img src="public/assets/images/screenshot.png" alt="Lazarus Exchange Screenshot" width="100%" />
+    <img src="public/assets/images/screenshot.png" alt="Reviewing a partial file preview before accepting an exchange" width="100%" />
   </a>
 </p>
 
 <a id="description"></a>
 ### ℹ️ Description
 
-**Lazarus Exchange** is a lightweight, fair-exchange web application that lets two parties swap sensitive files privately without trusting each other upfront. Neither participant can download the peer's original file until both have uploaded, inspected a blurred preview, and explicitly validated the trade.
+**Lazarus Exchange** is a lightweight, fair-exchange web application that lets two parties swap sensitive files privately without trusting each other upfront. Each participant can inspect a partial preview. The original files unlock once both participants have uploaded their files and accepted the exchange.
 
-- 🔐 **Fair-exchange state machine**: Enforces mutual upload and dual validation with an anti-scam grace period before unlocking original file downloads.
+- 🔐 **Fair-exchange state machine**: Unlocks the originals on mutual acceptance. A grace period then protects outstanding downloads from an early session reset.
 - 🧾 **Blurred peer previews & SHA-256 checksums**: Generates partial/blurred previews (using `sharp` for images and `pdf-parse` for PDFs) alongside SHA-256 digests so each party can verify the payload before committing.
 - 🔑 **Session-scoped auth & expiring invites**: Issues signed session tokens (`Authorization: Bearer`) with one-time/expiring invite links (`/join/<inviteCode>`) and epoch revocation on session reset.
-- 📡 **Real-time synchronization**: Streams instant state changes over Server-Sent Events (`GET /exchange/events`) with background status sync, drag-and-drop upload, upload progress, and a retro terminal-inspired UI.
+- 📡 **Real-time synchronization**: Streams instant state changes over Server-Sent Events (`GET /exchange/events`) with background polling. The workspace shows both file offers, supports drag-and-drop selection and displays upload progress.
 - 🛡️ **Abuse protection & file policy**: Enforces strict MIME/extension allowlists (`.jpg`, `.jpeg`, `.png`, `.webp`, `.pdf`, `.txt`), configurable size caps, and per-IP/per-route rate limits and daily byte quotas.
 - 💾 **Pluggable storage drivers**: Uses local disk storage (`LocalStorageDriver`) out of the box and supports private **Supabase Storage** buckets (`SupabaseStorageDriver`) with signed preview URLs.
 - 📊 **Privacy-conscious telemetry**: Includes a static Umami tracker scoped to `lazarus-exchange.nabster.dev` with `data-do-not-track="true"` enabled.
@@ -72,10 +72,10 @@
 ### 🔄 How Fair Exchange Works
 
 1. **Create a session**: User A opens Lazarus Exchange, receives a signed session token (`POST /exchange/auth/new`), and generates an invite link (`POST /exchange/invite`).
-2. **Join the channel**: User B opens the `/join/<inviteCode>` link (`POST /exchange/invite/accept/:inviteCode`) to bind into the two-party session.
-3. **Upload payloads**: Each participant uploads a validated file (`POST /exchange/upload`). The backend stores it privately, computes its SHA-256 checksum, and generates a blurred preview.
-4. **Inspect peer preview**: Both users inspect the blurred peer preview (`GET /exchange/preview` / `GET /exchange/files/:fileId/preview-url`) while live status updates stream via SSE (`GET /exchange/events`).
-5. **Mutual validation & unlock**: Both users click **Validate** (`POST /exchange/validate`). Only after both validations succeed (and the grace window is satisfied) does `GET /exchange/download` unlock the original peer file.
+2. **Join the exchange**: User B opens the `/join/<inviteCode>` link (`POST /exchange/invite/accept/:inviteCode`) to bind into the two-party session.
+3. **Choose a file**: Each participant selects or drops one file, then clicks **Upload file** (`POST /exchange/upload`). The backend stores it privately, computes its SHA-256 checksum, and generates a blurred preview.
+4. **Review the offer**: Open the partial preview under **Their file**. Replacing a file clears both acceptances and the other participant sees the updated offer.
+5. **Accept and download**: The workspace sends the two file IDs when you click **Accept exchange**. If an offer changed since review, the API returns `409 Conflict` and the workspace asks for a new review. Once both participants accept, **Download their file** retrieves the other original.
 6. **Automatic expiry & cleanup**: Sessions expire automatically and expired temporary files are purged in the background.
 
 ---
@@ -154,7 +154,7 @@ Key environment variables in `api/.env`:
 ### ▶️ Usage
 
 ```bash
-# Start both the NestJS API (port 3000) and static terminal UI (port 5173)
+# Start both the NestJS API (port 3000) and exchange workspace (port 5173)
 npm run dev
 
 # Or run them individually

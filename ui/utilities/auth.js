@@ -1,4 +1,5 @@
 import { AUTH_TOKEN_STORAGE_KEY } from './config.js'
+import { friendlyErrorFromApi } from './errors.js'
 import {
   clearAuthToken,
   clearInviteCode,
@@ -16,13 +17,7 @@ function replaceInvitePathInHistory() {
   history.replaceState(null, '', nextUrl)
 }
 
-export function createAuthManager({
-  apiClient,
-  handleBadResponse,
-  logStatus,
-  showToast = () => {},
-  devLog = () => {},
-}) {
+export function createAuthManager(apiClient) {
   function loadStoredAuthToken() {
     try {
       return sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || ''
@@ -60,70 +55,30 @@ export function createAuthManager({
     return true
   }
 
-  async function processBadResponse(context, res) {
-    await handleBadResponse(context, res)
-    if (res.status === 401) {
-      clearAuthState()
-    }
+  async function checked(context, res) {
+    if (res.ok) return res
+    const json = await res.json().catch(() => null)
+    if (res.status === 401) clearAuthState()
+    const { user } = friendlyErrorFromApi({ status: res.status, json, context })
+    const error = new Error(user)
+    error.status = res.status
+    throw error
   }
 
-  function getAuthToken() {
-    return getSessionAuthToken()
-  }
-
-  function getAuthTokenOrWarn() {
-    const authToken = getSessionAuthToken()
-    if (!authToken) {
-      showToast('Session token missing. Refresh and retry.', 'error')
-      logStatus('❌ Session token missing. Refresh and retry. █')
-      return null
-    }
-    return authToken
-  }
-
-  async function issueFreshToken() {
-    const res = await apiClient.createToken()
-    if (!res.ok) {
-      await processBadResponse('Session init', res)
-      return false
-    }
-
-    const data = await res.json().catch(() => null)
-    if (!data?.token || !applyAuthToken(data.token)) {
-      showToast('Invalid session token received from server.', 'error')
-      logStatus('❌ Invalid session token received from server. █')
-      return false
-    }
-
-    return true
-  }
-
-  async function acceptInviteIfPresent() {
-    const inviteCode = getInviteCode()
-    if (!inviteCode) return false
-
-    const res = await apiClient.acceptInvite(inviteCode)
-    if (!res.ok) {
-      await processBadResponse('Invite accept', res)
-      return false
-    }
-
-    const data = await res.json().catch(() => null)
-    if (!data?.token || !applyAuthToken(data.token)) {
-      showToast('Invalid token returned from invite accept.', 'error')
-      logStatus('❌ Invalid token returned from invite accept. █')
-      return false
-    }
-
-    clearInviteCode()
-    replaceInvitePathInHistory()
-    return true
+  async function authenticate(context, response) {
+    const res = await checked(context, response)
+    const data = await res.json()
+    if (!data?.token || !applyAuthToken(data.token))
+      throw new Error('Unable to open the session. Try again.')
   }
 
   async function ensureSessionIdentity() {
     const inviteCode = getInviteCode()
     if (inviteCode) {
-      return acceptInviteIfPresent()
+      await authenticate('Invite accept', await apiClient.acceptInvite(inviteCode))
+      clearInviteCode()
+      replaceInvitePathInHistory()
+      return
     }
 
     const storedToken = loadStoredAuthToken()
@@ -134,33 +89,14 @@ export function createAuthManager({
       clearAuthState()
     }
 
-    return issueFreshToken()
+    await authenticate('Session init', await apiClient.createToken())
   }
 
   async function runAuthedRequest(context, requestFn) {
-    // Centralize auth/error handling so action handlers stay small and predictable.
-    const authToken = getAuthTokenOrWarn()
-    if (!authToken) return null
-
-    try {
-      const res = await requestFn(authToken)
-      if (!res.ok) {
-        await processBadResponse(context, res)
-        return null
-      }
-      return res
-    } catch (error) {
-      devLog(`${context} network error`, error)
-      showToast('Network error. Please check your connection and try again.', 'error')
-      logStatus('❌ Network error. Please check your connection and try again. █')
-      return null
-    }
+    const token = getSessionAuthToken()
+    if (!token) throw new Error('Your session has ended. Reload the page to start again.')
+    return checked(context, await requestFn(token))
   }
 
-  return {
-    ensureSessionIdentity,
-    getAuthToken,
-    issueFreshToken,
-    runAuthedRequest,
-  }
+  return { ensureSessionIdentity, clearAuthState, runAuthedRequest }
 }

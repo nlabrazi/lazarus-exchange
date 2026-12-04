@@ -142,9 +142,13 @@ export class ExchangeController {
   }
 
   @Post('validate')
-  validateByToken(@Headers('authorization') authHeader?: string) {
+  validateByToken(
+    @Headers('authorization') authHeader?: string,
+    @Query('myFileId') myFileId?: string,
+    @Query('peerFileId') peerFileId?: string,
+  ) {
     const { sessionId, userId } = this.identityFromAuthHeader(authHeader)
-    return this.exchangeService.validate(sessionId, userId)
+    return this.exchangeService.validate(sessionId, userId, myFileId, peerFileId)
   }
 
   @Get('download')
