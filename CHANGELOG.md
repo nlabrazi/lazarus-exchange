@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Show both file offers, the current step and the next available action in a responsive exchange workspace.
+- Require a partial preview in the interface before accepting. Bind the decision to the displayed file versions, clear both acceptances on replacement and keep unlocked originals available.
+- Move session details and the confirmed end-exchange action into session options.
+
 ## [v1.8.3] - 2026-11-26
 
 ### Changed
