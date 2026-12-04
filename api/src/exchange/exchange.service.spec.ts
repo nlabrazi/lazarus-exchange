@@ -95,6 +95,9 @@ describe('ExchangeService', () => {
         validated: false,
         downloaded: false,
         fileId: null,
+        originalname: null,
+        size: null,
+        mimetype: null,
         sha256: null,
         previewReady: false,
       },
@@ -131,6 +134,32 @@ describe('ExchangeService', () => {
     }
   })
 
+  it('requires fresh acceptance after replacement and preserves unlocked originals', async () => {
+    const owner = service.createSessionTokenForNewUser()
+    const { sessionId } = owner
+    const peer = service.acceptInvite(service.createInvite(sessionId, owner.userId).inviteCode)
+    const mine = await service.uploadFile(sessionId, owner.userId, buildTextFile('a.txt', 'A'))
+    const first = await service.uploadFile(sessionId, peer.userId, buildTextFile('b.txt', 'B'))
+    service.validate(sessionId, owner.userId, mine.fileId, first.fileId)
+    const replacement = await service.uploadFile(
+      sessionId,
+      peer.userId,
+      buildTextFile('c.txt', 'C'),
+    )
+
+    expect(service.getStatus(sessionId, owner.userId)?.me.validated).toBe(false)
+    expect(() => service.validate(sessionId, owner.userId, mine.fileId, first.fileId)).toThrow(
+      'files have changed',
+    )
+    service.validate(sessionId, peer.userId, replacement.fileId, mine.fileId)
+    expect(service.canDownload(sessionId, peer.userId)).toBe(false)
+    service.validate(sessionId, owner.userId, mine.fileId, replacement.fileId)
+    await expect(
+      service.uploadFile(sessionId, peer.userId, buildTextFile('d.txt', 'D')),
+    ).rejects.toThrow('locked')
+    expect(service.getStatus(sessionId, owner.userId)?.peer?.fileId).toBe(replacement.fileId)
+  })
+
   it('completes a full bilateral exchange from invite to preview to download', async () => {
     const owner = service.createSessionTokenForNewUser()
     const invite = service.createInvite(owner.sessionId, owner.userId)
@@ -162,6 +191,9 @@ describe('ExchangeService', () => {
         validated: false,
         downloaded: false,
         fileId: ownerUpload.fileId,
+        originalname: 'safe-owner.txt',
+        size: Buffer.byteLength('owner secret'),
+        mimetype: 'text/plain',
         sha256: ownerUpload.sha256,
         previewReady: true,
       },
@@ -170,6 +202,9 @@ describe('ExchangeService', () => {
         validated: false,
         downloaded: false,
         fileId: peerUpload.fileId,
+        originalname: 'safe-peer.txt',
+        size: Buffer.byteLength('peer secret'),
+        mimetype: 'text/plain',
         sha256: peerUpload.sha256,
         previewReady: true,
       },

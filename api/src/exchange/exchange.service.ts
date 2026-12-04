@@ -687,7 +687,6 @@ export class ExchangeService implements OnModuleDestroy {
 
     const session = this.getOrCreateSession(sessionId)
     session.users[userId] = session.users[userId] ?? {}
-    const previousFile = session.users[userId].file
     const validatedMime = this.filePolicy.detectValidatedMime(file)
 
     const fileId = this.generateFileId()
@@ -706,6 +705,17 @@ export class ExchangeService implements OnModuleDestroy {
       await this.storage.upload(previewPath, preview.bytes, 'image/webp')
       uploadedPaths.push(previewPath)
 
+      // The room can change while storage is generating the preview.
+      if (this.sessions.get(sessionId) !== session || session.expiresAt <= Date.now()) {
+        throw new HttpException('Session has ended', HttpStatus.GONE)
+      }
+      if (session.unlockedAt) {
+        throw new HttpException(
+          'Files are locked after both participants accept',
+          HttpStatus.CONFLICT,
+        )
+      }
+      const previousFile = session.users[userId].file
       session.users[userId].file = {
         fileId,
         originalname: safeName,
@@ -719,10 +729,10 @@ export class ExchangeService implements OnModuleDestroy {
         previewMeta: preview.meta,
         uploadedAt: Date.now(),
       }
-      session.users[userId].validated = false
-      session.users[userId].downloaded = false
-      session.unlockedAt = null
-      session.gracePeriodExpiresAt = null
+      for (const participant of Object.values(session.users)) {
+        participant.validated = false
+        participant.downloaded = false
+      }
 
       await this.removePathsQuietly(this.storagePathsForFile(previousFile))
       this.emitSessionEvent(sessionId)
@@ -781,24 +791,22 @@ export class ExchangeService implements OnModuleDestroy {
       state: this.resolveSessionState(sessionId),
       unlockedAt: session.unlockedAt ?? null,
       gracePeriodExpiresAt: session.gracePeriodExpiresAt ?? null,
-      me: {
-        uploaded: Boolean(me.file),
-        validated: Boolean(me.validated),
-        downloaded: Boolean(me.downloaded),
-        fileId: me.file?.fileId ?? null,
-        sha256: me.file?.sha256 ?? null,
-        previewReady: me.file?.previewStatus === 'ready',
-      },
-      peer: peer
-        ? {
-            uploaded: Boolean(peer.file),
-            validated: Boolean(peer.validated),
-            downloaded: Boolean(peer.downloaded),
-            fileId: peer.file?.fileId ?? null,
-            sha256: peer.file?.sha256 ?? null,
-            previewReady: peer.file?.previewStatus === 'ready',
-          }
-        : null,
+      me: this.participantStatus(me),
+      peer: peer ? this.participantStatus(peer) : null,
+    }
+  }
+
+  private participantStatus({ file, validated, downloaded }: FileData) {
+    return {
+      uploaded: Boolean(file),
+      validated: Boolean(validated),
+      downloaded: Boolean(downloaded),
+      fileId: file?.fileId ?? null,
+      originalname: file?.originalname ?? null,
+      size: file?.size ?? null,
+      mimetype: file?.mimetype ?? null,
+      sha256: file?.sha256 ?? null,
+      previewReady: file?.previewStatus === 'ready',
     }
   }
 
@@ -865,7 +873,7 @@ export class ExchangeService implements OnModuleDestroy {
     }
   }
 
-  validate(sessionId: string, userId: string) {
+  validate(sessionId: string, userId: string, myFileId?: string, peerFileId?: string) {
     this.cleanupExpiredState()
     const session = this.sessions.get(sessionId)
     const currentUser = session?.users[userId]
@@ -878,11 +886,20 @@ export class ExchangeService implements OnModuleDestroy {
       throw new HttpException('Upload a file before validating', HttpStatus.BAD_REQUEST)
     }
 
-    session.users[userId].validated = true
-
     const peerId = this.getPeerId(sessionId, userId)
     const peer = peerId ? session.users[peerId] : null
 
+    if (
+      (myFileId !== undefined && currentUser.file.fileId !== myFileId) ||
+      (peerFileId !== undefined && peer?.file?.fileId !== peerFileId)
+    ) {
+      throw new HttpException(
+        'The files have changed. Review the current files.',
+        HttpStatus.CONFLICT,
+      )
+    }
+
+    currentUser.validated = true
     if (peer?.validated && peer?.file) {
       if (!session.unlockedAt) {
         session.unlockedAt = Date.now()
