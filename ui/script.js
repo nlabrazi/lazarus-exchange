@@ -135,7 +135,6 @@ async function upload() {
       }),
     )
     byId('fileInput').value = ''
-    feedback('uploadFeedback', 'File uploaded.')
     await poller.refresh()
   } finally {
     byId('uploadProgress').textContent = ''
@@ -160,6 +159,7 @@ async function preview() {
   reviewedFile = file.fileId
   byId('previewCaption').textContent = `Partial preview of ${file.originalname}`
   byId('previewFigure').hidden = false
+  byId('previewCaption').focus()
 }
 
 async function accept() {

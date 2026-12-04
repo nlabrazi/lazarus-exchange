@@ -99,35 +99,42 @@
           </div>
           <p class="file-name" id="peerName"></p>
           <p class="file-meta" id="peerMeta"></p>
-          <button id="preview" type="button" hidden>
+          <button
+            id="preview"
+            aria-controls="previewFigure"
+            type="button"
+            hidden
+          >
             Open partial preview
           </button>
-          <figure id="previewFigure" hidden>
-            <img
-              id="previewImage"
-              alt="Partial preview of the other participant’s file"
-            />
-            <figcaption id="previewCaption"></figcaption>
-          </figure>
-          <div id="consent" hidden>
-            <p id="consentHint">
-              When you both accept, each of you can download the other person’s
-              original file.
-            </p>
-            <button
-              id="accept"
-              type="button"
-              class="primary"
-              aria-describedby="consentHint"
-            >
-              Accept exchange
-            </button>
-          </div>
           <button id="download" type="button" class="primary" hidden>
             Download their file
           </button>
           <p class="feedback" id="peerFeedback" role="status"></p>
         </section>
+        <figure id="previewFigure" hidden aria-labelledby="previewCaption">
+          <img
+            id="previewImage"
+            alt="Partial preview of the other participant’s file"
+          />
+          <figcaption>
+            <h3 id="previewCaption" tabindex="-1"></h3>
+            <div id="consent" hidden>
+              <p id="consentHint">
+                When you both accept, each of you can download the other
+                person’s original file.
+              </p>
+              <button
+                id="accept"
+                type="button"
+                class="primary"
+                aria-describedby="consentHint"
+              >
+                Accept exchange
+              </button>
+            </div>
+          </figcaption>
+        </figure>
       </div>
 
       <details id="sessionOptions" hidden>

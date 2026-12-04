@@ -5,7 +5,7 @@ function exchangeStep({ me, peer, state }, reviewed) {
     return [
       0,
       'Invite your exchange partner',
-      'Share the link with one person. You can upload your file while you wait.',
+      'Share the link with one person. Your original files unlock when you both accept.',
     ]
   if (state === 'completed')
     return [3, 'Exchange complete', 'Both participants have downloaded their files.']
@@ -103,6 +103,8 @@ export function renderExchange(status, { reviewed, selected, busy }) {
   byId('upload').textContent = me.uploaded ? 'Replace file' : 'Upload file'
   byId('pickerLabel').classList.toggle('emphasized', Boolean(peer && !me.uploaded))
   byId('preview').classList.toggle('primary', Boolean(me.uploaded && !selected))
+  byId('preview').textContent = busy === 'preview' ? 'Opening preview…' : 'Open partial preview'
+  byId('accept').textContent = busy === 'accept' ? 'Accepting…' : 'Accept exchange'
   byId('preview').hidden = !peer?.previewReady || reviewed || unlocked
   byId('consent').hidden =
     !reviewed || !me.uploaded || me.validated || unlocked || Boolean(selected)

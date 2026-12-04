@@ -31,8 +31,7 @@ async function upload(page: Page, name: string, content: string | Buffer, mimeTy
 async function review(page: Page, name: string) {
   const panel = page.getByRole('region', { name: 'Their file' })
   await panel.getByRole('button', { name: 'Open partial preview' }).click()
-  await expect(panel.locator('figure')).toBeVisible()
-  await expect(panel.locator('figcaption')).toContainText(name)
+  await expect(page.getByRole('figure', { name: `Partial preview of ${name}` })).toBeVisible()
 }
 
 async function accept(page: Page) {

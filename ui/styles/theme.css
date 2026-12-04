@@ -1,0 +1,50 @@
+:root {
+  color-scheme: light;
+  --paper: #f5f7f3;
+  --surface: #fff;
+  --ink: #182b25;
+  --secondary: #485e55;
+  --line: #cbd6cc;
+  --pine: #105941;
+  --mint: #dceddf;
+  --signal: #abf394;
+  --danger: #922f30;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  font-family: "Inter", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.5;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+p,
+figure,
+dl,
+dd {
+  margin: 0;
+}
+input,
+button {
+  font: inherit;
+}
+button,
+summary,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 3px solid #08795c;
+  outline-offset: 3px;
+}
+h1:focus:not(:focus-visible) {
+  outline: 0;
+}
