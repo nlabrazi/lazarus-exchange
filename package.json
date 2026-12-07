@@ -15,9 +15,9 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@nlabrazi/config-biome": "^0.2.0",
-    "@nlabrazi/config-playwright": "^0.1.0",
-    "concurrently": "^10.0.7",
+    "@nlabrazi/config-biome": "^0.2.1",
+    "@nlabrazi/config-playwright": "^0.1.1",
+    "concurrently": "^10.1.0",
     "serve": "^14.2.8"
   }
 }
