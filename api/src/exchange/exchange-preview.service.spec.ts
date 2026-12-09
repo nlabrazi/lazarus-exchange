@@ -1,17 +1,20 @@
 import { HttpException, HttpStatus } from '@nestjs/common'
 import sharp from 'sharp'
+import { type MockInstance, vi } from 'vitest'
 import { ExchangePreviewService } from './exchange-preview.service'
 
-const mockGetScreenshot = jest.fn()
-const mockGetText = jest.fn()
-const mockDestroy = jest.fn()
+const { mockGetScreenshot, mockGetText, mockDestroy } = vi.hoisted(() => ({
+  mockGetScreenshot: vi.fn(),
+  mockGetText: vi.fn(),
+  mockDestroy: vi.fn(),
+}))
 
-jest.mock('pdf-parse', () => ({
-  PDFParse: jest.fn().mockImplementation(() => ({
-    getScreenshot: mockGetScreenshot,
-    getText: mockGetText,
-    destroy: mockDestroy,
-  })),
+vi.mock('pdf-parse', () => ({
+  PDFParse: class {
+    getScreenshot = mockGetScreenshot
+    getText = mockGetText
+    destroy = mockDestroy
+  },
 }))
 
 function createFile(buffer: Buffer, originalname = 'sample.bin'): Express.Multer.File {
@@ -40,13 +43,13 @@ async function createSamplePng(width = 160, height = 120): Promise<Buffer> {
 
 describe('ExchangePreviewService', () => {
   const service = new ExchangePreviewService()
-  let warnSpy: jest.SpyInstance
+  let warnSpy: MockInstance
 
   beforeEach(() => {
     mockGetScreenshot.mockReset()
     mockGetText.mockReset()
     mockDestroy.mockReset().mockResolvedValue(undefined)
-    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
   afterEach(() => {

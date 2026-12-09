@@ -1,13 +1,14 @@
 import { type ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common'
 import type { Request, Response } from 'express'
+import { type MockInstance, vi } from 'vitest'
 import { ApiExceptionFilter } from './api-exception.filter'
 
 function createHost(
   requestOverrides: Partial<Request> = {},
   responseOverrides: Partial<Response> = {},
 ) {
-  const json = jest.fn()
-  const status = jest.fn().mockReturnValue({ json })
+  const json = vi.fn()
+  const status = vi.fn().mockReturnValue({ json })
   const request = {
     originalUrl: '/exchange/upload',
     url: '/upload',
@@ -30,12 +31,12 @@ function createHost(
 }
 
 describe('ApiExceptionFilter', () => {
-  let warnSpy: jest.SpyInstance
-  let errorSpy: jest.SpyInstance
+  let warnSpy: MockInstance
+  let errorSpy: MockInstance
 
   beforeEach(() => {
-    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
-    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {

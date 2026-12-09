@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals'
 import { HttpStatus } from '@nestjs/common'
 import { Test, type TestingModule } from '@nestjs/testing'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppModule } from './../src/app.module'
 import { ExchangeController } from './../src/exchange/exchange.controller'
 import { HealthController } from './../src/health/health.controller'
