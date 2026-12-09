@@ -1,6 +1,7 @@
 import { type ExecutionContext, HttpException, HttpStatus } from '@nestjs/common'
 import type { Reflector } from '@nestjs/core'
 import type { Request } from 'express'
+import { vi } from 'vitest'
 import { ApiRateLimitService } from './api-rate-limit.service'
 import { RouteRateLimitGuard } from './route-rate-limit.guard'
 
@@ -28,8 +29,8 @@ describe('ApiRateLimitService', () => {
   const savedEnv: Record<string, string | undefined> = {}
 
   beforeEach(() => {
-    jest.useFakeTimers()
-    jest.setSystemTime(new Date('2026-11-19T10:00:00.000Z'))
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-19T10:00:00.000Z'))
     for (const key of ENV_KEYS) {
       savedEnv[key] = process.env[key]
       delete process.env[key]
@@ -37,7 +38,7 @@ describe('ApiRateLimitService', () => {
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
     for (const key of ENV_KEYS) {
       if (savedEnv[key] === undefined) {
         delete process.env[key]
@@ -59,7 +60,7 @@ describe('ApiRateLimitService', () => {
 
     try {
       service.enforceRoute('auth_new', request)
-      fail('Expected rate limit exception')
+      expect.unreachable('Expected rate limit exception')
     } catch (error) {
       expect(error).toBeInstanceOf(HttpException)
       const httpError = error as HttpException
@@ -67,7 +68,7 @@ describe('ApiRateLimitService', () => {
       expect(httpError.message).toContain('/exchange/auth/new')
     }
 
-    jest.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(60_000)
     expect(service.enforceRoute('auth_new', request)).toBe('192.168.1.10')
   })
 
@@ -91,7 +92,7 @@ describe('ApiRateLimitService', () => {
       '/exchange/invite/accept/:inviteCode',
     )
 
-    jest.setSystemTime(new Date('2026-11-20T00:01:00.000Z'))
+    vi.setSystemTime(new Date('2026-11-20T00:01:00.000Z'))
     expect(service.enforceRoute('upload', request)).toBe('10.0.0.5')
   })
 
@@ -100,7 +101,7 @@ describe('ApiRateLimitService', () => {
     const service = new ApiRateLimitService()
 
     service.enforceRoute('auth_new', createRequest({ ip: '10.0.0.1' }))
-    jest.advanceTimersByTime(61_000)
+    vi.advanceTimersByTime(61_000)
     service.enforceRoute('auth_new', createRequest({ ip: '10.0.0.2' }))
 
     expect(service.enforceRoute('auth_new', createRequest({ ip: '10.0.0.1' }))).toBe('10.0.0.1')
@@ -165,7 +166,7 @@ describe('ApiRateLimitService', () => {
 describe('RouteRateLimitGuard', () => {
   function createContext(request: Record<string, unknown>): ExecutionContext {
     return {
-      getHandler: () => jest.fn(),
+      getHandler: () => vi.fn(),
       getClass: () => class DummyController {},
       switchToHttp: () => ({
         getRequest: () => request,
@@ -175,9 +176,9 @@ describe('RouteRateLimitGuard', () => {
 
   it('allows requests when no rate-limit route metadata is defined', () => {
     const reflector = {
-      getAllAndOverride: jest.fn().mockReturnValue(undefined),
+      getAllAndOverride: vi.fn().mockReturnValue(undefined),
     } as unknown as Reflector
-    const enforceRoute = jest.fn()
+    const enforceRoute = vi.fn()
     const rateLimitService = { enforceRoute } as unknown as ApiRateLimitService
 
     const guard = new RouteRateLimitGuard(reflector, rateLimitService)
@@ -187,9 +188,9 @@ describe('RouteRateLimitGuard', () => {
 
   it('enforces the decorated route and attaches rateLimitIp to the request', () => {
     const reflector = {
-      getAllAndOverride: jest.fn().mockReturnValue('upload'),
+      getAllAndOverride: vi.fn().mockReturnValue('upload'),
     } as unknown as Reflector
-    const enforceRoute = jest.fn().mockReturnValue('192.0.2.42')
+    const enforceRoute = vi.fn().mockReturnValue('192.0.2.42')
     const rateLimitService = { enforceRoute } as unknown as ApiRateLimitService
 
     const request: Record<string, unknown> = { headers: {}, ip: '192.0.2.42' }

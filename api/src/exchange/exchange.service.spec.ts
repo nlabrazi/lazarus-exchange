@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common'
+import { type Mocked, vi } from 'vitest'
 import type { StorageDriver } from '../storage/storage-driver.interface'
 import { ExchangeService } from './exchange.service'
 import type { ExchangeFilePolicyService } from './exchange-file-policy.service'
@@ -22,36 +23,36 @@ function buildTextFile(name: string, content: string): Express.Multer.File {
 
 describe('ExchangeService', () => {
   let service: ExchangeService
-  let storage: jest.Mocked<StorageDriver>
-  let filePolicy: jest.Mocked<
+  let storage: Mocked<StorageDriver>
+  let filePolicy: Mocked<
     Pick<ExchangeFilePolicyService, 'detectValidatedMime' | 'normalizedFileName'>
   >
-  let previewService: jest.Mocked<Pick<ExchangePreviewService, 'generatePreview'>>
+  let previewService: Mocked<Pick<ExchangePreviewService, 'generatePreview'>>
 
   function buildService() {
     process.env.JWT_SECRET = 'jwt_secret_for_tests_only_12345678901234567890'
 
     storage = {
-      upload: jest.fn().mockResolvedValue(undefined),
-      remove: jest.fn().mockResolvedValue(undefined),
-      createSignedUrl: jest
+      upload: vi.fn().mockResolvedValue(undefined),
+      remove: vi.fn().mockResolvedValue(undefined),
+      createSignedUrl: vi
         .fn()
         .mockImplementation((path: string) =>
           Promise.resolve(`https://signed.example/${encodeURIComponent(path)}`),
         ),
-      download: jest.fn().mockResolvedValue({
+      download: vi.fn().mockResolvedValue({
         bytes: Uint8Array.from(Buffer.from('peer-secret-file')),
         mimetype: 'text/plain',
       }),
     }
 
     filePolicy = {
-      detectValidatedMime: jest.fn().mockReturnValue({ mime: 'text/plain', ext: 'txt' }),
-      normalizedFileName: jest.fn((name: string) => `safe-${name}`),
+      detectValidatedMime: vi.fn().mockReturnValue({ mime: 'text/plain', ext: 'txt' }),
+      normalizedFileName: vi.fn((name: string) => `safe-${name}`),
     }
 
     previewService = {
-      generatePreview: jest.fn().mockResolvedValue({
+      generatePreview: vi.fn().mockResolvedValue({
         bytes: Buffer.from('preview-bytes', 'utf8'),
         meta: {
           format: 'webp',
@@ -71,7 +72,7 @@ describe('ExchangeService', () => {
   }
 
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     buildService()
   })
 
@@ -109,7 +110,7 @@ describe('ExchangeService', () => {
     service.onModuleDestroy()
 
     process.env.JWT_TTL_SECONDS = '1'
-    const nowSpy = jest.spyOn(Date, 'now')
+    const nowSpy = vi.spyOn(Date, 'now')
     nowSpy.mockReturnValue(1_700_000_000_000)
 
     buildService()
@@ -126,7 +127,7 @@ describe('ExchangeService', () => {
 
     try {
       service.validate(issued.sessionId, issued.userId)
-      fail('validate should have thrown')
+      expect.unreachable('validate should have thrown')
     } catch (error) {
       expect(error).toBeInstanceOf(HttpException)
       expect((error as HttpException).getStatus()).toBe(HttpStatus.BAD_REQUEST)
@@ -233,7 +234,7 @@ describe('ExchangeService', () => {
     )
 
     expect(previewUrl).not.toBeNull()
-    if (!previewUrl) fail('previewUrl should not be null')
+    if (!previewUrl) expect.unreachable('previewUrl should not be null')
     expect(previewUrl.previewUrl).toContain('/previews%2F')
     expect({
       ...previewUrl,

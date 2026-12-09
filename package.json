@@ -11,7 +11,7 @@
     "check:write": "biome check --write .",
     "format": "biome format --write .",
     "lint": "biome lint .",
-    "test": "cd api && npm test -- --runInBand",
+    "test": "cd api && npm test",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

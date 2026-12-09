@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus } from '@nestjs/common'
 import { Test, type TestingModule } from '@nestjs/testing'
-import { of } from 'rxjs'
+import { firstValueFrom, of } from 'rxjs'
+import { type Mock, vi } from 'vitest'
 import { ApiRateLimitService } from '../security/api-rate-limit.service'
 import { ExchangeController } from './exchange.controller'
 import { ExchangeService } from './exchange.service'
@@ -8,26 +9,26 @@ import { ExchangeService } from './exchange.service'
 type MockResponse = {
   statusCode: number
   payload: unknown
-  status: jest.Mock
-  json: jest.Mock
-  set: jest.Mock
-  send: jest.Mock
+  status: Mock
+  json: Mock
+  set: Mock
+  send: Mock
 }
 
 function createMockResponse(): MockResponse {
   const response = {} as MockResponse
   response.statusCode = 200
   response.payload = null
-  response.status = jest.fn((code: number) => {
+  response.status = vi.fn((code: number) => {
     response.statusCode = code
     return response
   })
-  response.json = jest.fn((body: unknown) => {
+  response.json = vi.fn((body: unknown) => {
     response.payload = body
     return response
   })
-  response.set = jest.fn()
-  response.send = jest.fn()
+  response.set = vi.fn()
+  response.send = vi.fn()
 
   return response
 }
@@ -35,44 +36,44 @@ function createMockResponse(): MockResponse {
 describe('ExchangeController', () => {
   let controller: ExchangeController
   let apiRateLimitService: {
-    enforceRoute: jest.Mock
-    enforceUploadBytes: jest.Mock
+    enforceRoute: Mock
+    enforceUploadBytes: Mock
   }
   let exchangeService: {
-    parseSessionToken: jest.Mock
-    createSessionTokenForNewUser: jest.Mock
-    createInvite: jest.Mock
-    acceptInvite: jest.Mock
-    uploadFile: jest.Mock
-    getStatus: jest.Mock
-    getPreview: jest.Mock
-    getPreviewSignedUrl: jest.Mock
-    validate: jest.Mock
-    canDownload: jest.Mock
-    getPeerFileDownload: jest.Mock
-    resetSession: jest.Mock
-    getSessionEventStream: jest.Mock
+    parseSessionToken: Mock
+    createSessionTokenForNewUser: Mock
+    createInvite: Mock
+    acceptInvite: Mock
+    uploadFile: Mock
+    getStatus: Mock
+    getPreview: Mock
+    getPreviewSignedUrl: Mock
+    validate: Mock
+    canDownload: Mock
+    getPeerFileDownload: Mock
+    resetSession: Mock
+    getSessionEventStream: Mock
   }
 
   beforeEach(async () => {
     apiRateLimitService = {
-      enforceRoute: jest.fn().mockReturnValue('127.0.0.1'),
-      enforceUploadBytes: jest.fn(),
+      enforceRoute: vi.fn().mockReturnValue('127.0.0.1'),
+      enforceUploadBytes: vi.fn(),
     }
     exchangeService = {
-      parseSessionToken: jest.fn(),
-      createSessionTokenForNewUser: jest.fn(),
-      createInvite: jest.fn(),
-      acceptInvite: jest.fn(),
-      uploadFile: jest.fn(),
-      getStatus: jest.fn(),
-      getPreview: jest.fn(),
-      getPreviewSignedUrl: jest.fn(),
-      validate: jest.fn(),
-      canDownload: jest.fn(),
-      getPeerFileDownload: jest.fn(),
-      resetSession: jest.fn(),
-      getSessionEventStream: jest.fn(),
+      parseSessionToken: vi.fn(),
+      createSessionTokenForNewUser: vi.fn(),
+      createInvite: vi.fn(),
+      acceptInvite: vi.fn(),
+      uploadFile: vi.fn(),
+      getStatus: vi.fn(),
+      getPreview: vi.fn(),
+      getPreviewSignedUrl: vi.fn(),
+      validate: vi.fn(),
+      canDownload: vi.fn(),
+      getPeerFileDownload: vi.fn(),
+      resetSession: vi.fn(),
+      getSessionEventStream: vi.fn(),
     }
 
     const module: TestingModule = await Test.createTestingModule({
@@ -221,7 +222,7 @@ describe('ExchangeController', () => {
     await expect(controller.resetByToken('Bearer tok_1')).resolves.toEqual({ success: false })
   })
 
-  it('streams session events via SSE from query or Bearer token and rejects missing token', (done) => {
+  it('streams session events via SSE from query or Bearer token and rejects missing token', async () => {
     expect(() => controller.streamSessionEvents(undefined, undefined)).toThrow(
       new HttpException('Missing session token', HttpStatus.UNAUTHORIZED),
     )
@@ -237,9 +238,7 @@ describe('ExchangeController', () => {
     expect(exchangeService.parseSessionToken).toHaveBeenCalledWith('header-token')
 
     const observable = controller.streamSessionEvents('query-token', undefined)
-    observable.subscribe((event) => {
-      expect(event).toEqual(fakeEvent)
-      done()
-    })
+    const event = await firstValueFrom(observable)
+    expect(event).toEqual(fakeEvent)
   })
 })

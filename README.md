@@ -64,7 +64,7 @@
 - 🛡️ **Abuse protection & file policy**: Enforces strict MIME/extension allowlists (`.jpg`, `.jpeg`, `.png`, `.webp`, `.pdf`, `.txt`), configurable size caps, and per-IP/per-route rate limits and daily byte quotas.
 - 💾 **Pluggable storage drivers**: Uses local disk storage (`LocalStorageDriver`) out of the box and supports private **Supabase Storage** buckets (`SupabaseStorageDriver`) with signed preview URLs.
 - 📊 **Privacy-conscious telemetry**: Includes a static Umami tracker scoped to `lazarus-exchange.nabster.dev` with `data-do-not-track="true"` enabled.
-- 🚀 **CI/CD & quality**: `@nlabrazi/config-biome` checks, Jest unit tests (75% line coverage threshold), Playwright multi-user E2E tests (`@nlabrazi/config-playwright`), Jenkins CI (`nabster-ci`) publishing `lazarus-exchange-api` and `lazarus-exchange-ui` images to GHCR, and Renovate (`base` + `automerge`).
+- 🚀 **CI/CD & quality**: `@nlabrazi/config-biome` checks, Vitest unit tests (75% line coverage threshold), Playwright multi-user E2E tests (`@nlabrazi/config-playwright`), Jenkins CI (`nabster-ci`) publishing `lazarus-exchange-api` and `lazarus-exchange-ui` images to GHCR, and Renovate (`base` + `automerge`).
 
 ---
 
@@ -97,7 +97,7 @@
 * [![JavaScript][JavaScript.io]][JavaScript-url]
 * [![Nginx][Nginx.io]][Nginx-url]
 * [![Docker][Docker.io]][Docker-url]
-* [![Jest][Jest.io]][Jest-url]
+* [![Vitest][Vitest.io]][Vitest-url]
 * [![Playwright][Playwright.io]][Playwright-url]
 * [![Biome][Biome.io]][Biome-url]
 
@@ -201,7 +201,7 @@ lazarus-exchange.nabster.dev {
 # Lint and format check (Biome)
 npm run check
 
-# Run API unit tests (Jest)
+# Run API unit tests (Vitest)
 npm test
 
 # Run API tests with coverage (75% line coverage threshold)
@@ -270,8 +270,8 @@ Distributed under the **MIT License**. See [LICENSE](LICENSE) for full details.
 [Nginx-url]: https://nginx.org/
 [Docker.io]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
 [Docker-url]: https://www.docker.com/
-[Jest.io]: https://img.shields.io/badge/Jest-C21325?style=for-the-badge&logo=jest&logoColor=white
-[Jest-url]: https://jestjs.io/
+[Vitest.io]: https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white
+[Vitest-url]: https://vitest.dev/
 [Playwright.io]: https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white
 [Playwright-url]: https://playwright.dev/
 [Biome.io]: https://img.shields.io/badge/Biome-60A5FA?style=for-the-badge&logo=biome&logoColor=white
