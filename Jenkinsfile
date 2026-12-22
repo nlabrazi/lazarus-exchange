@@ -8,6 +8,10 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
+        buildDiscarder(logRotator(
+            artifactDaysToKeepStr: '7',
+            artifactNumToKeepStr: '10'
+        ))
     }
 
     stages {
@@ -51,6 +55,16 @@ pipeline {
                         sh 'npm run build'
                     }
                 }
+            }
+        }
+
+        stage('End-to-end tests') {
+            steps {
+                runPlaywrightE2e(
+                    env: [
+                        LOCAL_STORAGE_DIR: '/tmp/lazarus-e2e-storage',
+                    ]
+                )
             }
         }
 
