@@ -63,6 +63,7 @@ pipeline {
                 runPlaywrightE2e(
                     env: [
                         LOCAL_STORAGE_DIR: '/tmp/lazarus-e2e-storage',
+                        JWT_SECRET: 'ci-e2e-jwt-secret-0123456789abcdef0123456789abcdef',
                     ]
                 )
             }
