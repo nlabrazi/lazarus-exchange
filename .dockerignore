@@ -7,3 +7,6 @@ api/dist
 coverage
 api/.env
 data
+api/data
+playwright-report
+test-results
